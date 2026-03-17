@@ -4,30 +4,29 @@ import pickle
 all_books = []
 all_users = []
 
-#Проверка что пользователь ввел хотя бы что-то
+
 def check_for_input():
-    while (True):
+    while True:
         text = input("Вводите: ")
         if len(text) != 0:
             return text
         else:
             print("Вы ничего не ввели")
 
-#Выбор пользователя
+
 def choice_user():
-    while (True):
-        print("Вводите имя пользователей без ошибок (если вы хотите выйти из меню выбора пользователя введите команду 'quit'")
+    while True:
+        print("Вводите имя пользователей без ошибок (если вы хотите выйти — введите 'quit')")
         name = check_for_input()
         if name.lower() == "quit":
             return "quit_system"
-        for i in all_users:
-            if name == i._name:
-                print(f"Пользователь {i._name} выбран")
-                return i
-            
-        print("Пожалуйста. Вводите имя без ошибок и проверьте что такой пользователь сущевствует")
+        for user in all_users:
+            if name == user.name:                          
+                print(f"Пользователь {user.name} выбран")
+                return user
+        print("Пожалуйста, вводите имя без ошибок")
 
-#Запись файлов для их возможного чтения (ПОЛЬЗОВАТЕЛИ)
+
 def react_file_for_user(list_for_file):
     with open("users_for_user.txt", "w", encoding="UTF-8") as file:
         if len(list_for_file) == 0:
@@ -39,23 +38,21 @@ def react_file_for_user(list_for_file):
             file.write("ДАННЫЕ ВСЕХ ПОЛЬЗОВАТЕЛЕЙ СИСТЕМЫ\n")
             file.write("---------------------------------\n")
             count = 0
-            for i in list_for_file:
+            for user in list_for_file:                     
                 count += 1
-                file.write(f"{count} - {i._name}")
-                if i.list_book != 0:
+                file.write(f"{count} - {user.name}")       
+                if len(user.books) != 0:                    
                     file.write("\n")
                     file.write("----------------------\n")
                     file.write("ВСЕ КНИГИ ПОЛЬЗОВАТЕЛЯ\n")
-                    file.write("----------------------\n")
-                    file.write("\n")
+                    file.write("----------------------\n\n")
                     count_for_book = 0
-                    for i in i.list_book:
+                    for book in user.books:                 
                         count_for_book += 1
-                        file.write(f"{count_for_book} - {i.name}, {i.author}\n")
-
+                        file.write(f"{count_for_book} - {book.name}, {book.author}\n")
                 file.write("\n")
 
-#Запись файлов для их возможного чтения (КНИГИ)
+
 def react_file_for_book(list_for_file):
     with open("book_for_user.txt", "w", encoding="UTF-8") as file:
         if len(list_for_file) == 0:
@@ -67,362 +64,270 @@ def react_file_for_book(list_for_file):
             file.write("ДАННЫЕ ВСЕХ КНИГ В СИСТЕМЫ\n")
             file.write("---------------\n")
             count = 0
-            for i in list_for_file:
+            for book in list_for_file:
                 count += 1
-                if i.enable == True:
-                    enable_book = "Доступно"
-                else:
-                    enable_book = "Недоступно"
-                file.write(f"{count} - {i.name}, {i.author} ({enable_book})\n")
+                enable_book = "Доступно" if book.enable else "Недоступно"
+                file.write(f"{count} - {book.name}, {book.author} ({enable_book})\n")
 
 
-#Запись файлов для дальнейшей загрузки их в систему (ПОБИТОВО)
 def react_file(list_for_file, name_file):
     with open(name_file, 'wb') as file:
         pickle.dump(list_for_file, file)
 
-#Чтение файлов для загрузки их в систему (ПОБИТОВО)
+
 def read_files(name_file):
     try:
         with open(name_file, 'rb') as file:
             return pickle.load(file)
-        
     except Exception:
         return []
 
-#Класс книги с его характеристиками
+
 class Book:
     def __init__(self, name, author, enable):
         self.name = name
         self.author = author
         self.enable = enable
 
-class view_book_class(ABC):
+
+class ViewBookInterface(ABC):
     @abstractmethod
-    def view_book():
+    def view_book(self):
         pass
 
-class Person():
-    def __init__(self, name):
-        self._name = name
 
-#Класс пользователя
-class User(Person, view_book_class):
+class Person:
     def __init__(self, name):
-        self._name = name
-        self.list_book = []
+        self.__name = name          
+
+    @property
+    def name(self):                 
+        return self.__name
+
+
+class User(Person, ViewBookInterface):
+    def __init__(self, name):
+        super().__init__(name)     
+        self.__list_book = []      
+
+    @property
+    def books(self):                
+        return list(self.__list_book)
+
     
-    #ПРОСМОТР ВСЕХ ДОСТУПНЫХ КНИГ
     def view_book(self):
-        print()
-        print("-------------------")
+        print("\n-------------------")
         print("Все доступные книги")
-        print("-------------------")
-        print()
+        print("-------------------\n")
         count = 0
-        for i in all_books:
-            if i.enable == True:
+        for book in all_books:
+            if book.enable:
                 count += 1
-                print(f"{count} - {i.name}, {i.author}")
-            else:
-                pass
+                print(f"{count} - {book.name}, {book.author}")
         print()
+
     
-    #ПОЛУЧЕНИЕ ДОСТУПНОЙ КНИГИ
-    def __get_book(self, name, author):
-        for i in all_books:
-            if i.name == name and i.author == author and i.enable == True:
-                self.list_book.append(i)
-                i.enable = False
-                print(f"Книга получена пользователем")
-                print()
-                return
-            
-            elif i.name == name and i.author == author and i.enable == False:
-                print("Книга сейчас находится у другого пользователя")
-        
+    def get_book(self, name, author):
+        for book in all_books:
+            if book.name == name and book.author == author:
+                if book.enable:
+                    self.__list_book.append(book)
+                    book.enable = False
+                    print("Книга получена пользователем\n")
+                    return
+                else:
+                    print("Книга сейчас находится у другого пользователя")
+                    return
         print("----------------")
         print("Книга не найдена")
-        print("----------------")
-        print()
+        print("----------------\n")
 
-    #СДАЧА КНИГИ ОБРАТНО
-    def __give_book(self, name, author):
-        for i in self.list_book:
-            if i.name == name and i.author == author:
-                self.list_book.remove(i)
-                for j in all_books:
-                    if j.name == name and j.author == author and j.enable == False:
-                        j.enable = True
-                        print("Книга успешно отдана, спасибо что вернули")
-                        print()
-                        return  
-                          
-        
+    
+    def give_book(self, name, author):
+        for book in self.__list_book:
+            if book.name == name and book.author == author:
+                self.__list_book.remove(book)
+                book.enable = True
+                print("Книга успешно отдана, спасибо что вернули\n")
+                return
+
         print("-------------------------------------------------------")
         print("Такой книги либо не существует, либо сейчас нет доступа")
-        print("-------------------------------------------------------")
-        print()
+        print("-------------------------------------------------------\n")
 
-    #ПРОСМОТР ВСЕХ ВЗЯТЫХ КНИГ
-    def __view_my_book(self):
+    
+    def view_my_books(self):
         print("----------------------")
         print("Все взятые вами книги:")
-        print("----------------------")
-        print()
-        count = 0
-        if (len(self.list_book) != 0):
-            for i in self.list_book:
+        print("----------------------\n")
+        if len(self.__list_book) != 0:
+            count = 0
+            for book in self.__list_book:
                 count += 1
-                print(f"{count} - {i.name} - {i.author}")
-
+                print(f"{count} - {book.name} - {book.author}")
         else:
-            print('У вас нет книг')
-            print()
+            print("У вас нет книг\n")
 
-#Класс библиотекаря
-class Librian(Person):
+
+class Librarian(Person, ViewBookInterface):
     def __init__(self, name):
-        self._name = name
-    
-    #ДОБАВЛЕНИЕ КНИГИ В СИСТЕМУ
-    def _add_book(self, name, author):       
-        for i in all_books:
-            if i.name == name and i.author == author:
-                print("Такая книга уже есть в системе")
-                print()
+        super().__init__(name)
+
+    def add_book(self, name, author):
+        for book in all_books:
+            if book.name == name and book.author == author:
+                print("Такая книга уже есть в системе\n")
                 return
-        if (len(name) != 0 and len(author) != 0):
+        if len(name) != 0 and len(author) != 0:
             all_books.append(Book(name, author, True))
-            print("Книга добавлена в систему")
-            print()
+            print("Книга добавлена в систему\n")
         else:
-            print("Параметры для добавления заполнены некорректно")
-            print()
+            print("Параметры для добавления заполнены некорректно\n")
 
-    #УДАЛЕНИЕ КНИГИ ИЗ СИСТЕМЫ
-    def _del_books(self, name):
+    def del_book(self, name):
         count = 0
-        for i in all_books:
-            if i.name == name:
-                print(f"Книга под названием {i.name} успешно удалена из системы и у всех пользователей")
-                print()
-                for j in all_users:
-                    for o in j.list_book:
-                        if o.name == name:
-                            j.list_book.remove(o)
-
-                all_books.remove(i)
+        for book in all_books:
+            if book.name == name:
+                print(f"Книга «{book.name}» удалена из системы и у всех пользователей\n")
+                for user in all_users:
+                    # удаляем у пользователей через публичный метод
+                    user.give_book(book.name, book.author)
+                all_books.remove(book)
                 count += 1
-        if (count == 0):
-            print("К сожалению, книга не найдена. Попробуйте ещё раз")
-            print()
+        if count == 0:
+            print("Книга не найдена. Попробуйте ещё раз\n")
 
-    #ДОБАВЛЕНИЕ ПОЛЬЗОВАТЕЛЕЙ В СИСТЕМУ
-    def _add_user(self, name):
-        if (len(name) != 0):
+    def add_user(self, name):
+        if len(name) != 0:
             all_users.append(User(name))
-            print(f"Пользователь {name} успешно добавлен")
-            print()
+            print(f"Пользователь {name} успешно добавлен\n")
         else:
-            print("Параметры для добавления заполнены некорректно")
-            print()
+            print("Параметры для добавления заполнены некорректно\n")
 
-    #ПРОСМОТР ВСЕХ ПОЛЬЗОВАТЕЛЕЙ В СИСТЕМЕ
-    def _check_all_users(self):
-        print()
-        print("---------------------------------")
+    def check_all_users(self):
+        print("\n---------------------------------")
         print("СПИСОК ВСЕХ ПОЛЬЗОВАТЕЛЕЙ СИСТЕМЫ")
-        print("---------------------------------")
-        print()
-
+        print("---------------------------------\n")
         if len(all_users) != 0:
-            for i in all_users:
-                print(f"Имя - {i._name}, список всех книг {i._name}:")
-                if len(i.list_book) != 0:
-                    for i in i.list_book:
-                        print(f"{i.name} {i.author} ")
+            for user in all_users:
+                print(f"Имя — {user.name}, книги:")      
+                if len(user.books) != 0:                   
+                    for book in user.books:
+                        print(f"  {book.name} — {book.author}")
                 else:
-                    print("Книг нет(")
-                    print()
-
+                    print("  Книг нет\n")
         else:
-            print("Пользователей нет")
-            print()
+            print("Пользователей нет\n")
 
-    #ПРОСМОТР ВСЕХ КНИГ КОТОРЫЕ ЕСТЬ В СИСТЕМЕ
     def view_book(self):
         print("------------------------------------------")
         print("Абсолютно все книги которые есть в системе")
         print("------------------------------------------")
-        if (len(all_books) != 0):
-            for i in all_books:
-                if (i.enable == True) :
-                    a = "Доступно"
-                else:
-                    a = "Недоступно"
-                print(f"Название - {i.name}, автор - {i.author} -- {a}")
+        if len(all_books) != 0:
+            for book in all_books:
+                status = "Доступно" if book.enable else "Недоступно"
+                print(f"Название — {book.name}, автор — {book.author} -- {status}")
         else:
             print("Список пуст")
-    
-OK = True
 
-#СОЗДАНИЕ НАЗВАНИЯ ДЛЯ ФАЙЛОВ, ГДЕ БУДУТ ХРАНИТЬСЯ ОБЪЕКТЫ
+
 name_for_file_book = "books_sys.pkl"
 name_for_file_user = "users_sys.pkl"
 
-#Подкачка всех данных из файлов
 all_books = read_files(name_for_file_book)
 all_users = read_files(name_for_file_user)
+
 print("----------------------------------------")
-print("Добро пожаловать в приложение библеотеки")
-print("----------------------------------------")
-print()
-while(OK):
+print("Добро пожаловать в приложение библиотеки")
+print("----------------------------------------\n")
+
+OK = True
+while OK:
     print("----------------------------------------")
-    print("Список доступных команд (введите цифру):\n1. Войти как библеотекарь\n2. Войти как пользователь\n3. Выйти из приложения")
-    print("----------------------------------------")
-    print()
+    print("1. Войти как библиотекарь\n2. Войти как пользователь\n3. Выйти из приложения")
+    print("----------------------------------------\n")
     choose = input("Введите цифру от 1-3: ")
-    
-    match (choose):
+
+    match choose:
         case "1":
-            librian1 = Librian("admin1")
-            print()
-            print("-----------------------------------")
-            print("Вы вошли в систему как библиотекарь")
-            print("-----------------------------------")
-            print()
+            librarian = Librarian("admin1")
+            print("\nВы вошли как библиотекарь\n")
             while True:
-                print()
-                print("-----------------------")
-                print("СПИСОК ДОСТУПНЫХ КОМАНД")
-                print("-----------------------")
-                print()
-                print("Вызываются с помощью цифр\n-----------------\n1 - Добавление книги в систему\n2 - Удаление книги из системы")
-                print("3 - Добавление пользователей в систему\n4 - Просмотр всех пользователей системы\n5 - Просмотр всех книг находящихся в системе\n0000 - выход в главное меню")
-                choice_librian = input("Введите цифру: ")
-                match choice_librian:
+                print("\n1 — Добавить книгу\n2 — Удалить книгу")
+                print("3 — Добавить пользователя\n4 — Все пользователи\n5 — Все книги\n0000 — Выход")
+                choice_lib = input("Введите цифру: ")
+                match choice_lib:
                     case "1":
-                        print()
-                        print("Введите название книги")
+                        print("\nВведите название книги")
                         name = check_for_input()
                         print("Введите автора книги")
                         author = check_for_input()
-                        librian1._add_book(name, author)
+                        librarian.add_book(name, author)        
                     case "2":
-                        print()
-                        print("Введите название книги")
+                        print("\nВведите название книги")
                         name = check_for_input()
-                        librian1._del_books(name)
+                        librarian.del_book(name)                
                     case "3":
-                        print()
-                        print("Введите имя пользователя")
+                        print("\nВведите имя пользователя")
                         login = check_for_input()
-                        librian1._add_user(login)
+                        librarian.add_user(login)               
                     case "4":
-                        print()
-                        librian1._check_all_users()
+                        librarian.check_all_users()             
                     case "5":
-                        print()
-                        librian1.view_book()
+                        librarian.view_book()                   
                     case "0000":
                         print("Переход в главное меню")
                         break
                     case _:
-                        print()
-                        print("Команда не найдена. Пожалуйста, соблюдайте правила")
-                        print()
-            
+                        print("\nКоманда не найдена\n")
+
         case "2":
-            if (len(all_users) != 0):
-                print()
-                print("---------------------------------------------")
-                print("СНАЧАЛА НЕОБХОДИМО ВОЙТИ ПОД КАКИМ-ТО ЛОГИНОМ")
-                print("---------------------------------------------")
-                print()
-                print("За какого пользователя вы хотите зайти?")
-                print()
-                print("-------------------------")
-                print("Список всех пользователей")
-                print("-------------------------")
+            if len(all_users) != 0:
+                print("\nЗа какого пользователя вы хотите зайти?\n")
                 count = 0
-                for i in all_users:
+                for u in all_users:
                     count += 1
-                    print(f"{count} - {i._name}")
-                print()
-                print("Напишите имя пользователя, за которого хотите зайти")
-                print()
+                    print(f"{count} - {u.name}")                
                 user = choice_user()
 
                 if user != "quit_system":
-                    print()
-                    print("----------------------------------------------------------------------")
-                    print(f"{user._name}, добро пожаловать в библиотеку. Вы зашли как пользователь")
-                    print("----------------------------------------------------------------------")
-                    print()
-
+                    print(f"\n{user.name}, добро пожаловать!\n") 
                     while True:
-                        print()
-                        print("-----------------------")
-                        print("СПИСОК ДОСТУПНЫХ КОМАНД")
-                        print("-----------------------")
-                        print()
-                        print("Вызываются с помощью цифр\n-----------------\n1 - Просмотр всех доступных книг\n2 - Получить доступную книгу")
-                        print("3 - Отдать взятую книгу\n4 - Просмотр всех взятых вами книг\n0000 - Выход в главное меню")
-                        choice_user_1 = check_for_input()
-                        match choice_user_1:
+                        print("\n1 — Доступные книги\n2 — Взять книгу")
+                        print("3 — Вернуть книгу\n4 — Мои книги\n0000 — Выход")
+                        choice_u = check_for_input()
+                        match choice_u:
                             case "1":
-                                print()
-                                user.view_book()
-
+                                user.view_book()                
                             case "2":
-                                print()
-                                print("Введите название книги")
+                                print("\nВведите название книги")
                                 name = check_for_input()
                                 print("Введите автора книги")
                                 author = check_for_input()
-                                print()
-                                user._User__get_book(name, author)
-
+                                user.get_book(name, author)     
                             case "3":
-                                print()
-                                print("Введите название книги")
+                                print("\nВведите название книги")
                                 name = check_for_input()
                                 print("Введите автора книги")
                                 author = check_for_input()
-                                print()
-                                user._User__give_book(name, author)
-
+                                user.give_book(name, author)    
                             case "4":
-                                user._User__view_my_book()
-                                print()
-                            
+                                user.view_my_books()            
                             case "0000":
-                                print()
-                                print("Выход в главное меню")
+                                print("\nВыход в главное меню")
                                 break
-
                             case _:
-                                print("Пожалуйста. Вводите доступные команды")
-
+                                print("Вводите доступные команды")
             else:
-                print()
-                print("Не найдено ни одного пользователя в системе, пожалуйста обратитесь к библиотекарю, чтобы он вас добавил в систему")
-                print()
-                print("Переход в главное меню")
+                print("\nНет пользователей. Обратитесь к библиотекарю\n")
 
         case "3":
-            print()
-            print("-----------------------------------")
-            print("Выход из приложения, всего хорошего")
-            print("-----------------------------------")
+            print("\nВыход из приложения, всего хорошего\n")
             react_file_for_user(all_users)
             react_file_for_book(all_books)
             react_file(all_books, name_for_file_book)
-            react_file(all_users, name_for_file_user)    
+            react_file(all_users, name_for_file_user)
             OK = False
+
         case _:
-            print()
-            print("Команда не распознана")
-            print()
+            print("\nКоманда не распознана\n")
